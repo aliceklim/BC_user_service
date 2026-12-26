@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.skill.SkillCandidateDto;
 import school.faang.user_service.dto.skill.SkillDto;
 import school.faang.user_service.entity.Skill;
@@ -31,6 +32,7 @@ public class SkillService {
     private final SkillOfferRepository skillOfferRepository;
     private final UserRepository userRepository;
     private final SkillMapper skillMapper;
+    private final UserContext userContext;
     public static final int MIN_SKILL_OFFERS = 3;
 
     @Transactional
@@ -43,6 +45,25 @@ public class SkillService {
         skillRepository.save(newSkill);
 
         return skillMapper.skillToDto(newSkill);
+    }
+
+    /** Adds a skill to the current user. People who type the same title share one skill. */
+    @Transactional
+    public SkillDto addOwnSkill(String title) {
+        UUID userId = userContext.getUserId();
+        String trimmedTitle = title.trim();
+        Skill skill = skillRepository.findFirstByTitleIgnoreCase(trimmedTitle)
+                .orElseGet(() -> skillRepository.save(Skill.builder().title(trimmedTitle).build()));
+        if (skillRepository.findUserSkill(skill.getId(), userId).isPresent()) {
+            throw new DataValidationException("You already have this skill");
+        }
+        skillRepository.assignSkillToUser(skill.getId(), userId);
+        return skillMapper.skillToDto(skill);
+    }
+
+    @Transactional
+    public void removeOwnSkill(UUID skillId) {
+        skillRepository.removeSkillFromUser(skillId, userContext.getUserId());
     }
 
     public List<SkillDto> getUserSkills(UUID userId, int pageNumber, int pageSize) {
@@ -71,7 +92,8 @@ public class SkillService {
     }
 
     @Transactional
-    public SkillDto acquireSkillFromOffers(UUID skillId, UUID userId) {
+    public SkillDto acquireSkillFromOffers(UUID skillId) {
+        UUID userId = userContext.getUserId();
         Optional<Skill> optionalSkill = skillRepository.findUserSkill(skillId, userId);
         if (optionalSkill.isPresent()) {
             return skillMapper.skillToDto(optionalSkill.get());

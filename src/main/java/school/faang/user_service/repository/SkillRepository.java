@@ -35,15 +35,20 @@ public interface SkillRepository extends CrudRepository<Skill, UUID> {
 
     @Query(nativeQuery = true, value = """
             SELECT s.* FROM skill s
-            JOIN user_skill us ON us.skill_id = :skillId AND us.user_id = :userId
+            JOIN user_skill us ON us.skill_id = s.id
+            WHERE s.id = :skillId AND us.user_id = :userId
             """)
     Optional<Skill> findUserSkill(UUID skillId, UUID userId);
 
-    Optional<Skill> findByTitle(String title);
+    Optional<Skill> findFirstByTitleIgnoreCase(String title);
 
     @Query(nativeQuery = true, value = "INSERT INTO user_skill (skill_id, user_id) VALUES (:skillId, :userId)")
     @Modifying
     void assignSkillToUser(UUID skillId, UUID userId);
+
+    @Query(nativeQuery = true, value = "DELETE FROM user_skill WHERE skill_id = :skillId AND user_id = :userId")
+    @Modifying
+    void removeSkillFromUser(UUID skillId, UUID userId);
 
     @Query(nativeQuery = true, value = """
             SELECT s.* FROM skill s

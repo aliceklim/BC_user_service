@@ -19,8 +19,9 @@ import java.util.UUID;
 public class GoalDto {
     private UUID id;
     @NotNull(message = "Title cannot be null")
-    @Size(min = 3, message = "Title must have at least 3 letters")
+    @Size(min = 3, max = 64, message = "Title must have 3 to 64 characters")
     private String title;
+    @Size(max = 1000, message = "Description must be at most 1000 characters")
     private String description;
     private Long parentId;
     private GoalStatus status;

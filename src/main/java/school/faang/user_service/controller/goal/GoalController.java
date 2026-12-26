@@ -1,5 +1,6 @@
 package school.faang.user_service.controller.goal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,13 +25,13 @@ public class GoalController {
     private final GoalService goalService;
 
     @PostMapping
-    public GoalDto createGoal(@RequestBody GoalDto goalDto, UUID userId){
-        return goalService.createGoal(goalDto, userId);
+    public GoalDto createGoal(@RequestBody @Valid GoalDto goalDto){
+        return goalService.createGoal(goalDto);
     }
 
     @PutMapping
-    public GoalDto updateGoal(@RequestBody GoalDto goalDto, UUID userId){
-        return goalService.updateGoal(goalDto, userId);
+    public GoalDto updateGoal(@RequestBody @Valid GoalDto goalDto){
+        return goalService.updateGoal(goalDto);
     }
 
     @DeleteMapping("/{goalId}")

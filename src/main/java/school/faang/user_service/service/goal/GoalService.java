@@ -1,5 +1,12 @@
 package school.faang.user_service.service.goal;
 
+import jakarta.persistence.EntityNotFoundException;
+import java.util.ArrayList;
+import school.faang.user_service.config.context.UserContext;
+import school.faang.user_service.entity.Skill;
+import school.faang.user_service.entity.User;
+import school.faang.user_service.exception.ActionNotPermittedException;
+import school.faang.user_service.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,47 +35,69 @@ public class GoalService {
     private static final int MAX_ACTIVE_GOALS = 3;
     private final GoalRepository goalRepository;
     private final SkillRepository skillRepository;
+    private final UserRepository userRepository;
+    private final UserContext userContext;
     private final GoalMapper goalMapper;
     private final List<GoalFilter> goalFilters;
     private final GoalCompletedEventPublisher goalCompletedEventPublisher;
 
     @Transactional
-    public GoalDto createGoal(GoalDto goal, UUID userId) {
-        int currentUserGoalNum = goalRepository.countActiveGoalsPerUser(userId);
-        boolean allSkillsExist = goal.getSkills().stream()
-                .allMatch(skill -> skillRepository.findByTitle(skill.toLowerCase()).isPresent());
-
-        if (!allSkillsExist) {
-            throw new IllegalArgumentException(Message.UNEXISTING_SKILLS);
-        }
-        if (currentUserGoalNum > MAX_ACTIVE_GOALS){
+    public GoalDto createGoal(GoalDto goalDto) {
+        UUID userId = userContext.getUserId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("User %s not found", userId)));
+        if (goalRepository.countActiveGoalsPerUser(userId) >= MAX_ACTIVE_GOALS) {
             throw new IllegalArgumentException(Message.TOO_MANY_GOALS);
         }
 
-        goalRepository.save(goalMapper.goalToEntity(goal));
-
-        return goal;
+        Goal goal = Goal.builder()
+                .title(goalDto.getTitle())
+                .description(goalDto.getDescription() == null ? "" : goalDto.getDescription())
+                .status(GoalStatus.ACTIVE)
+                .users(new ArrayList<>(List.of(user)))
+                .skillsToAchieve(findSkills(goalDto.getSkills()))
+                .build();
+        return goalMapper.goalToDto(goalRepository.save(goal));
     }
 
     @Transactional
-    public GoalDto updateGoal(GoalDto goalDto, UUID userId) {
-         Goal goal = goalRepository.findById(goalDto.getId())
-               .orElseThrow(() -> new GoalNotFoundException(userId));
-
+    public GoalDto updateGoal(GoalDto goalDto) {
+        Goal goal = findOwnGoal(goalDto.getId());
         goal.setTitle(goalDto.getTitle());
         goal.setUpdatedAt(LocalDateTime.now());
         goalRepository.save(goal);
-
         return goalMapper.goalToDto(goal);
     }
 
+    /** Several people can share a goal, so it is only deleted when the last one leaves it. */
     @Transactional
-    public void deleteGoal(UUID goalId){
-        Goal goal = goalRepository.findById(goalId)
-                .orElseThrow(() ->
-                        new GoalNotFoundException(goalId));
+    public void deleteGoal(UUID goalId) {
+        Goal goal = findOwnGoal(goalId);
+        if (goal.getUsers().size() > 1) {
+            goal.getUsers().removeIf(user -> user.getId().equals(userContext.getUserId()));
+            goalRepository.save(goal);
+        } else {
+            goalRepository.delete(goal);
+        }
+    }
 
-        goalRepository.delete(goal);
+    private Goal findOwnGoal(UUID goalId) {
+        Goal goal = goalRepository.findById(goalId)
+                .orElseThrow(() -> new GoalNotFoundException(goalId));
+        boolean isOwn = goal.getUsers().stream().anyMatch(user -> user.getId().equals(userContext.getUserId()));
+        if (!isOwn) {
+            throw new ActionNotPermittedException("You can only change your own goals");
+        }
+        return goal;
+    }
+
+    private List<Skill> findSkills(List<String> titles) {
+        List<Skill> skills = new ArrayList<>();
+        for (String title : titles == null ? List.<String>of() : titles) {
+            skills.add(skillRepository.findFirstByTitleIgnoreCase(title)
+                    .orElseThrow(() -> new IllegalArgumentException(Message.UNEXISTING_SKILLS)));
+        }
+        return skills;
     }
 
     public List<GoalDto> findSubtasksByGoalId(UUID parentGoalId, GoalFilterDto goalFilterDto){
@@ -93,9 +122,10 @@ public class GoalService {
 
     @Transactional
     public GoalDto completeGoal(UUID goalId){
-        Goal goal = goalRepository.findById(goalId)
-                .orElseThrow(() ->
-                        new GoalNotFoundException(goalId));
+        Goal goal = findOwnGoal(goalId);
+        if (goal.getStatus() == GoalStatus.COMPLETED) {
+            return goalMapper.goalToDto(goal);
+        }
         goal.setStatus(GoalStatus.COMPLETED);
         goalRepository.save(goal);
         goalCompletedEventPublisher.publish(new GoalCompletedEvent(goalId));

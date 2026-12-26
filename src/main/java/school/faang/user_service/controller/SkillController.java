@@ -1,5 +1,9 @@
 package school.faang.user_service.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import school.faang.user_service.dto.skill.AddSkillDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -47,7 +51,18 @@ public class SkillController {
     }
 
     @PutMapping
-    public SkillDto acquireSkillFromOffers(UUID skillId, UUID userId){
-        return skillService.acquireSkillFromOffers(skillId, userId);
+    public SkillDto acquireSkillFromOffers(@RequestParam UUID skillId){
+        return skillService.acquireSkillFromOffers(skillId);
+    }
+
+    @PostMapping("/mine")
+    public SkillDto addOwnSkill(@RequestBody @Valid AddSkillDto skill) {
+        return skillService.addOwnSkill(skill.title());
+    }
+
+    @DeleteMapping("/mine/{skillId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeOwnSkill(@PathVariable UUID skillId) {
+        skillService.removeOwnSkill(skillId);
     }
 }
