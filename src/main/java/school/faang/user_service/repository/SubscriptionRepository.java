@@ -12,7 +12,10 @@ import java.util.stream.Stream;
 @Repository
 public interface SubscriptionRepository extends CrudRepository<User, UUID> {
 
-    @Query(nativeQuery = true, value = "insert into subscription (follower_id, followee_id) values (:followerId, :followeeId)")
+    @Query(nativeQuery = true, value = """
+            insert into subscription (follower_id, followee_id) values (:followerId, :followeeId)
+            on conflict (follower_id, followee_id) do nothing
+            """)
     @Modifying
     void followUser(UUID followerId, UUID followeeId);
 

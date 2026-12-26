@@ -5,3 +5,6 @@ databaseChangeLog:
       file: db/changelog/changeset/user_V002__insert_country_values.sql
   - include:
       file: db/changelog/changeset/user_V003__insert_user_values.sql
+
+  - include:
+      file: db/changelog/changeset/user_V004__unique_subscription.sql

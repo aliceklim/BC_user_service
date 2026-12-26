@@ -1,7 +1,9 @@
 package school.faang.user_service.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import school.faang.user_service.common_messages.ErrorMessages;
 import school.faang.user_service.dto.user.UserDto;
 import school.faang.user_service.entity.User;
@@ -10,6 +12,7 @@ import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.mapper.UserMapper;
 import school.faang.user_service.filter.user.UserFilter;
 import school.faang.user_service.repository.SubscriptionRepository;
+import school.faang.user_service.repository.UserRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,14 +22,19 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
+    private final UserRepository userRepository;
     private final List<UserFilter> userFilters;
     private final UserMapper userMapper;
 
+    @Transactional
     public void followUser(UUID followerId, UUID followeeId) {
         validateFollower(followerId, followeeId);
+        validateUserExists(followerId);
+        validateUserExists(followeeId);
         subscriptionRepository.followUser(followerId, followeeId);
     }
 
+    @Transactional
     public void unfollowUser(UUID followerId, UUID followeeId) {
         validateFollower(followerId, followeeId);
         subscriptionRepository.unfollowUser(followerId, followeeId);
@@ -65,8 +73,14 @@ public class SubscriptionService {
     private void validateFollower(UUID followerId, UUID followeeId) {
         validateUserId(followerId);
         validateUserId(followeeId);
-        if (followerId == followeeId) {
+        if (followerId.equals(followeeId)) {
             throw new DataValidationException(ErrorMessages.SAME_ID);
+        }
+    }
+
+    private void validateUserExists(UUID userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new EntityNotFoundException(String.format("Entity with ID %s not found", userId));
         }
     }
 
