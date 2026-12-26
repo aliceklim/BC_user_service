@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.user.CreateUserRequestDto;
 import school.faang.user_service.dto.user.CreatedUserDto;
+import school.faang.user_service.dto.user.UpdateProfileDto;
 import school.faang.user_service.entity.contact.PreferredContact;
 import school.faang.user_service.mapper.MapperUserDto;
 import school.faang.user_service.messaging.MessagePublisher;
@@ -78,6 +79,20 @@ public class UserService {
                 PreferredContact.EMAIL));
 //        profileViewEventMessagePublisher.publish(new ProfileViewEvent(currentUserId, userId,
 //                user.getContactPreference().getPreference()));
+
+        return userMapper.toDto(user);
+    }
+
+    @Transactional
+    public UserDto updateProfile(UUID userId, UpdateProfileDto profile) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException(String.format("Entity with ID %s not found", userId)));
+
+        user.setName(profile.name());
+        user.setSurname(profile.surname());
+        user.setAboutMe(profile.aboutMe());
+        user.setCity(profile.city());
+        user.setExperience(profile.experience());
 
         return userMapper.toDto(user);
     }

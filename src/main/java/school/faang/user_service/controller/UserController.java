@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import school.faang.user_service.dto.user.CreateUserRequestDto;
 import school.faang.user_service.dto.user.CreatedUserDto;
+import school.faang.user_service.dto.user.UpdateProfileDto;
 import school.faang.user_service.dto.user.UserDto;
 import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.service.UserService;
@@ -31,6 +32,13 @@ public class UserController {
     @GetMapping("/{userId}")
     public UserDto getUser(@RequestHeader("x-user-id")UUID currentUserId, @PathVariable UUID userId) {
         return userService.getUser(currentUserId, userId);
+    }
+
+    /** Changes the profile of the user who sends the request, so nobody can edit someone else's. */
+    @PutMapping("/me")
+    public UserDto updateProfile(@RequestHeader("x-user-id") UUID currentUserId,
+                                 @RequestBody @Valid UpdateProfileDto profile) {
+        return userService.updateProfile(currentUserId, profile);
     }
 
     @PostMapping("/new")
