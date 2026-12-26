@@ -3,6 +3,7 @@ package school.faang.user_service.service.event;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.event.EventDto;
 import school.faang.user_service.dto.event.EventFilterDto;
 import school.faang.user_service.dto.skill.SkillDto;
@@ -12,6 +13,7 @@ import school.faang.user_service.entity.event.Event;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.EventMapper;
 import school.faang.user_service.repository.UserRepository;
+import school.faang.user_service.repository.event.EventParticipationRepository;
 import school.faang.user_service.repository.event.EventRepository;
 
 import java.util.HashSet;
@@ -26,12 +28,18 @@ import java.util.stream.Stream;
 public class EventService {
     private final UserRepository userRepository;
     private final EventRepository eventRepository;
+    private final EventParticipationRepository eventParticipationRepository;
     private final EventMapper eventMapper;
+    private final UserContext userContext;
     private final List<EventFilter> eventFilters;
 
     @Transactional
     public EventDto create(EventDto eventDto) {
         UUID userId = eventDto.getUserId();
+        userContext.requireCurrentUser(userId);
+        if (!eventDto.getEndDate().isAfter(eventDto.getStartDate())) {
+            throw new DataValidationException("The event must end after it starts");
+        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new DataValidationException("User {} not found", userId));
         if (!(userHasRequiredSkills(eventDto, user))) {
@@ -39,6 +47,11 @@ public class EventService {
                         eventDto.getId(), user.getId());
         }
         Event newEvent = eventMapper.toEvent(eventDto);
+        newEvent.setOwner(user);
+        newEvent.setRelatedSkills(findRequiredSkills(eventDto, user));
+        if (newEvent.getDescription() == null) {
+            newEvent.setDescription("");
+        }
         Event savedEvent = eventRepository.save(newEvent);
 
         return eventMapper.toEventDto(savedEvent);
@@ -46,7 +59,7 @@ public class EventService {
 
     public EventDto getEvent(UUID eventId) {
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new DataValidationException("Event {} not found}", eventId));
+                .orElseThrow(() -> new DataValidationException("Event not found", eventId));
         return eventMapper.toEventDto(event);
     }
 
@@ -62,10 +75,12 @@ public class EventService {
         return events.map(eventMapper::toEventDto).toList();
     }
 
+    @Transactional
     public EventDto updateEvent(EventDto newEvent) {
         Event oldEvent = eventRepository.findById(newEvent.getId())
                 .orElseThrow(() -> new DataValidationException(
                         "Event {} does not exist", newEvent.getId()));
+        userContext.requireCurrentUser(oldEvent.getOwner().getId());
         eventMapper.update(oldEvent, newEvent);
         return eventMapper.toEventDto(eventRepository.save(oldEvent));
     }
@@ -78,10 +93,13 @@ public class EventService {
         return eventMapper.toEventDtoList(eventRepository.findParticipatedEventsByUserId(userId));
     }
 
+    @Transactional
     public void deleteEvent(UUID eventId) {
-        if (!eventRepository.existsById(eventId)) {
-            throw new DataValidationException("Event {} does not exist", eventId);
-        }
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new DataValidationException("Event does not exist"));
+        userContext.requireCurrentUser(event.getOwner().getId());
+
+        eventParticipationRepository.unregisterAll(eventId);
         eventRepository.deleteById(eventId);
     }
 
@@ -90,10 +108,22 @@ public class EventService {
                 .map(Skill::getTitle)
                 .collect(Collectors.toSet());
 
-        Set<String> requiredSkillTitles = eventDto.getRelatedSkills().stream()
+        return userSkillTitles.containsAll(requiredSkillTitles(eventDto));
+    }
+
+    private List<Skill> findRequiredSkills(EventDto eventDto, User user) {
+        Set<String> titles = requiredSkillTitles(eventDto);
+        return user.getSkills().stream()
+                .filter(skill -> titles.contains(skill.getTitle()))
+                .collect(Collectors.toList());
+    }
+
+    private Set<String> requiredSkillTitles(EventDto eventDto) {
+        if (eventDto.getRelatedSkills() == null) {
+            return Set.of();
+        }
+        return eventDto.getRelatedSkills().stream()
                 .map(SkillDto::getTitle)
                 .collect(Collectors.toSet());
-
-        return userSkillTitles.containsAll(requiredSkillTitles);
     }
 }

@@ -30,8 +30,8 @@ public class EventParticipationController {
     }
 
     @GetMapping("/{eventId}/participants")
-    public List<UserDto> getParticipant(@PathVariable UUID eventID) {
-        return eventParticipationService.getParticipant(eventID);
+    public List<UserDto> getParticipant(@PathVariable UUID eventId) {
+        return eventParticipationService.getParticipant(eventId);
     }
 
     @GetMapping("/{eventId}/participants/count")

@@ -24,7 +24,7 @@ public class EventDto {
     private UUID id;
 
     @NotBlank(message = "Title must not be blank")
-    @Size(max = 255, message = "Title must be at most 255 characters")
+    @Size(max = 64, message = "Title must be at most 64 characters")
     private String title;
 
     @NotNull(message = "Start date is required")
@@ -47,6 +47,7 @@ public class EventDto {
     private List<SkillDto> relatedSkills;
 
     @NotBlank(message = "Location is required")
+    @Size(max = 128, message = "Location must be at most 128 characters")
     private String location;
 
     @Min(value = 1, message = "Event must have at least 1 attendee")
