@@ -39,6 +39,8 @@ public class SecurityConfig {
                         .hasAnyRole("USER", "SERVICE")
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/countries",
+                                "/api/v1/users/*/recommendations",
+                                "/api/v1/users/*/recommendations/summary",
                                 "/api/v1/events",
                                 "/api/v1/events/*",
                                 "/api/v1/events/users/*/participated",
@@ -53,9 +55,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT,
                                 "/api/v1/users/me",
                                 "/api/v1/users/*/follow",
+                                "/api/v1/users/*/recommendations/mine",
                                 "/api/v1/goals/*/complete").hasRole("USER")
                         .requestMatchers(HttpMethod.DELETE,
                                 "/api/v1/users/*/follow",
+                                "/api/v1/users/*/recommendations/*",
                                 "/api/v1/events/*",
                                 "/api/v1/goals/*",
                                 "/api/v1/skills/mine/*").hasRole("USER")

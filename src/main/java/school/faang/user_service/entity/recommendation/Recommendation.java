@@ -36,7 +36,7 @@ public class Recommendation {
     @JoinColumn(name = "receiver_id", nullable = false)
     private User receiver;
 
-    @OneToMany(mappedBy = "recommendation", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "recommendation", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SkillOffer> skillOffers;
 
     @OneToOne(mappedBy = "recommendation")

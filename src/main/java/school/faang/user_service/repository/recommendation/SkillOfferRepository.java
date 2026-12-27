@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
+import school.faang.user_service.dto.recommendation.ConfirmedSkillDto;
 import school.faang.user_service.entity.recommendation.SkillOffer;
 
 import java.util.List;
@@ -22,6 +23,14 @@ public interface SkillOfferRepository extends CrudRepository<SkillOffer, UUID> {
             WHERE so.skill_id = :skillId
             """)
     int countAllOffersOfSkill(UUID skillId, UUID userId);
+
+    @Query("""
+            SELECT new school.faang.user_service.dto.recommendation.ConfirmedSkillDto(so.skill.id, COUNT(so))
+            FROM SkillOffer so
+            WHERE so.recommendation.receiver.id = :receiverId
+            GROUP BY so.skill.id
+            """)
+    List<ConfirmedSkillDto> countConfirmedSkills(UUID receiverId);
 
     @Query(value = """
             SELECT so FROM SkillOffer so
