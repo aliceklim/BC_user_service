@@ -36,9 +36,11 @@ public class UserController {
     }
 
     @GetMapping
-    public Page<UserDto> getUsers(@ParameterObject
+    public Page<UserDto> getUsers(@Parameter(description = "Words to find in names, cities, countries and skills")
+                                  @RequestParam(required = false) String search,
+                                  @ParameterObject
                                   @PageableDefault(size = 20, sort = {"name", "surname", "id"}) Pageable pageable) {
-        return userService.getUsers(pageable);
+        return userService.getUsers(search, pageable);
     }
 
     @GetMapping("/{userId}")

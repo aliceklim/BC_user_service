@@ -21,6 +21,7 @@ import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.filter.user.UserFilter;
 import school.faang.user_service.repository.CountryRepository;
 import school.faang.user_service.repository.UserRepository;
+import school.faang.user_service.repository.UserSearch;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,8 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    private static final int MAX_SEARCH_LENGTH = 100;
+
     private static final int MAX_EMAIL_LENGTH = 64;
 
     private final UserRepository userRepository;
@@ -69,8 +72,14 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public Page<UserDto> getUsers(Pageable pageable) {
-        return userRepository.findAll(pageable).map(userMapper::toDto);
+    public Page<UserDto> getUsers(String search, Pageable pageable) {
+        if (search == null || search.isBlank()) {
+            return userRepository.findAll(pageable).map(userMapper::toDto);
+        }
+        if (search.length() > MAX_SEARCH_LENGTH) {
+            throw new DataValidationException("Search for at most " + MAX_SEARCH_LENGTH + " characters");
+        }
+        return userRepository.findAll(UserSearch.matching(search), pageable).map(userMapper::toDto);
     }
 
     @Transactional(readOnly = true)
