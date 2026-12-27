@@ -5,6 +5,14 @@ spring:
     username: user
     password: password
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Tokens are only accepted from this Keycloak and when they are meant for our services
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/bootcamp}
+          audiences: bootcamp-api
+
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:

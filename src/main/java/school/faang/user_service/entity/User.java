@@ -35,8 +35,8 @@ import java.util.List;
 @Table(name = "users")
 public class User {
 
+    /** The same ID as in Keycloak. */
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "username", length = 64, nullable = false, unique = true)
@@ -53,9 +53,6 @@ public class User {
 
     @Column(name = "phone", length = 32, unique = true)
     private String phone;
-
-    @Column(name = "password", length = 128, nullable = false)
-    private String password;
 
     @Column(name = "active", nullable = false)
     private boolean active;

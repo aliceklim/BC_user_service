@@ -5,9 +5,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.user.UserDto;
 import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.service.SubscriptionService;
@@ -19,17 +19,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SubscriptionController {
     private final SubscriptionService subscriptionService;
+    private final UserContext userContext;
 
     @PutMapping("/api/v1/users/{followeeId}/follow")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void followUser(@RequestHeader("x-user-id") UUID followerId, @PathVariable UUID followeeId) {
-        subscriptionService.followUser(followerId, followeeId);
+    public void followUser(@PathVariable UUID followeeId) {
+        subscriptionService.followUser(userContext.getUserId(), followeeId);
     }
 
     @DeleteMapping("/api/v1/users/{followeeId}/follow")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unfollowUser(@RequestHeader("x-user-id") UUID followerId, @PathVariable UUID followeeId) {
-        subscriptionService.unfollowUser(followerId, followeeId);
+    public void unfollowUser(@PathVariable UUID followeeId) {
+        subscriptionService.unfollowUser(userContext.getUserId(), followeeId);
     }
 
     public List<UserDto> getFollowers(UUID followeeId, UserFilterDto filter) {

@@ -11,3 +11,7 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changeset/user_V005__goals_and_skills.sql
+
+
+  - include:
+      file: db/changelog/changeset/user_V006__login_with_keycloak.sql

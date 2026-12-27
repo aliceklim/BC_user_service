@@ -7,20 +7,19 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import school.faang.user_service.config.context.UserContext;
-import school.faang.user_service.dto.user.CreateUserRequestDto;
-import school.faang.user_service.dto.user.CreatedUserDto;
+import school.faang.user_service.dto.user.CreateProfileDto;
 import school.faang.user_service.dto.user.UpdateProfileDto;
 import school.faang.user_service.entity.contact.PreferredContact;
 import school.faang.user_service.mapper.MapperUserDto;
 import school.faang.user_service.messaging.MessagePublisher;
 import school.faang.user_service.messaging.events.ProfileViewEvent;
 import school.faang.user_service.dto.user.UserDto;
+import school.faang.user_service.entity.Country;
 import school.faang.user_service.entity.User;
+import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.filter.user.UserFilter;
-import school.faang.user_service.entity.UserProfilePic;
-import school.faang.user_service.profile_pic_generator.ProfilePicGenerator;
+import school.faang.user_service.repository.CountryRepository;
 import school.faang.user_service.repository.UserRepository;
 
 import java.util.List;
@@ -30,22 +29,48 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    private static final int MAX_EMAIL_LENGTH = 64;
+
     private final UserRepository userRepository;
     private final List<UserFilter> userFilters;
     private final MapperUserDto userMapper;
     private final MessagePublisher<ProfileViewEvent> profileViewEventMessagePublisher;
-    private final UserContext userContext;
-    private final ProfilePicGenerator profilePicGenerator;
+    private final CountryRepository countryRepository;
 
+    /** Creates the profile of a user who has just signed up in Keycloak. */
     @Transactional
-    public CreatedUserDto createUser (CreateUserRequestDto request) {
-        User user = userMapper.fromCreateRequest(request);
-        UserProfilePic pic = profilePicGenerator.generateProfilePic(user);
-        user.setProfilePicUrl(pic.url());
+    public UserDto createProfile(UUID userId, String email, CreateProfileDto profile) {
+        if (userRepository.existsById(userId)) {
+            throw new DataValidationException("You already have a profile");
+        }
+        if (email == null || email.length() > MAX_EMAIL_LENGTH) {
+            throw new DataValidationException("Your account needs an email of up to " + MAX_EMAIL_LENGTH + " characters");
+        }
+        if (userRepository.existsByEmail(email)) {
+            throw new DataValidationException("Another profile already uses this email");
+        }
+        Country country = countryRepository.findById(profile.countryId())
+                .orElseThrow(() -> new DataValidationException("Unknown country"));
 
-        userRepository.save(user);
+        User user = userRepository.save(User.builder()
+                .id(userId)
+                .username(email)
+                .email(email)
+                .name(profile.name())
+                .surname(profile.surname())
+                .aboutMe(profile.aboutMe())
+                .city(profile.city())
+                .country(country)
+                .experience(profile.experience())
+                .active(true)
+                .build());
 
-        return userMapper.toCreatedUserDto(user);
+        return userMapper.toDto(user);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UserDto> getUsers(Pageable pageable) {
+        return userRepository.findAll(pageable).map(userMapper::toDto);
     }
 
     @Transactional(readOnly = true)
@@ -75,8 +100,11 @@ public class UserService {
         String message = String.format("Entity with ID %s not found", userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException(message));
-        profileViewEventMessagePublisher.publish(new ProfileViewEvent(currentUserId, userId,
-                PreferredContact.EMAIL));
+        // Reading by another service is not a profile view
+        if (currentUserId != null) {
+            profileViewEventMessagePublisher.publish(new ProfileViewEvent(currentUserId, userId,
+                    PreferredContact.EMAIL));
+        }
 //        profileViewEventMessagePublisher.publish(new ProfileViewEvent(currentUserId, userId,
 //                user.getContactPreference().getPreference()));
 
@@ -95,14 +123,5 @@ public class UserService {
         user.setExperience(profile.experience());
 
         return userMapper.toDto(user);
-    }
-
-    @Transactional(readOnly = true)
-    public List<UserDto> getUsersByIds(List<UUID> ids) {
-        List<User> allById = userRepository.findAllById(ids);
-
-        return allById.stream()
-                .map(userMapper::toDto)
-                .toList();
     }
 }

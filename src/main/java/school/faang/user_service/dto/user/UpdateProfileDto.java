@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** The parts of a profile that users can change themselves. Limits match CreateUserRequestDto and the users table. */
+/** The parts of a profile that users can change themselves. Limits match CreateProfileDto and the users table. */
 public record UpdateProfileDto(@NotBlank @Size(max = 64) String name,
                                @NotBlank @Size(max = 64) String surname,
                                @Size(max = 500) String aboutMe,

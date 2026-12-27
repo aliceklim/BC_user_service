@@ -4,22 +4,29 @@ import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.user.UpdateProfileDto;
 import school.faang.user_service.dto.user.UserDto;
+import school.faang.user_service.dto.user.CreateProfileDto;
+import school.faang.user_service.entity.Country;
 import school.faang.user_service.entity.User;
+import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.MapperUserDto;
 import school.faang.user_service.messaging.MessagePublisher;
 import school.faang.user_service.messaging.events.ProfileViewEvent;
-import school.faang.user_service.profile_pic_generator.ProfilePicGenerator;
+import school.faang.user_service.repository.CountryRepository;
 import school.faang.user_service.repository.UserRepository;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,16 +44,13 @@ class UserServiceTest {
     @Mock
     private MessagePublisher<ProfileViewEvent> messagePublisher;
     @Mock
-    private UserContext userContext;
-    @Mock
-    private ProfilePicGenerator profilePicGenerator;
+    private CountryRepository countryRepository;
 
     private UserService userService;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, List.of(), userMapper, messagePublisher, userContext,
-                profilePicGenerator);
+        userService = new UserService(userRepository, List.of(), userMapper, messagePublisher, countryRepository);
     }
 
     @Test
@@ -72,5 +76,52 @@ class UserServiceTest {
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         assertThrows(EntityNotFoundException.class, () -> userService.updateProfile(userId, profile));
+    }
+
+    @Test
+    void createsProfileWithIdAndEmailFromLogin() {
+        Country country = Country.builder().id(new UUID(0L, 9L)).title("Italy").build();
+        when(countryRepository.findById(country.getId())).thenReturn(Optional.of(country));
+        when(userRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        userService.createProfile(userId, "ann@example.com", newProfile(country.getId()));
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        assertEquals(userId, saved.getValue().getId());
+        assertEquals("ann@example.com", saved.getValue().getEmail());
+        assertEquals("Ann", saved.getValue().getName());
+        assertSame(country, saved.getValue().getCountry());
+    }
+
+    @Test
+    void doesNotCreateSecondProfile() {
+        when(userRepository.existsById(userId)).thenReturn(true);
+
+        assertThrows(DataValidationException.class,
+                () -> userService.createProfile(userId, "ann@example.com", newProfile(userId)));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void doesNotCreateProfileWithEmailOfSomeoneElse() {
+        when(userRepository.existsByEmail("bob@example.com")).thenReturn(true);
+
+        assertThrows(DataValidationException.class,
+                () -> userService.createProfile(userId, "bob@example.com", newProfile(userId)));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void readingByAnotherServiceIsNotAProfileView() {
+        when(userRepository.findById(userId)).thenReturn(Optional.of(new User()));
+
+        userService.getUser(null, userId);
+
+        verifyNoInteractions(messagePublisher);
+    }
+
+    private CreateProfileDto newProfile(UUID countryId) {
+        return new CreateProfileDto("Ann", "Lee", null, "Rome", countryId, 2);
     }
 }
