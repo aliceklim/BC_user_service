@@ -21,7 +21,6 @@ import school.faang.user_service.entity.event.Rating;
 import school.faang.user_service.entity.premium.Premium;
 import school.faang.user_service.entity.recommendation.Recommendation;
 
-import java.net.URL;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
@@ -148,8 +147,9 @@ public class User {
     @OneToMany(mappedBy = "user")
     private List<Rating> ratings = new ArrayList<>();
 
-    @Column(name = "pic_url")
-    private URL profilePicUrl;
+    /** Empty when the user has no picture. */
+    @Column(name = "picture_id")
+    private UUID pictureId;
 
     @OneToOne(mappedBy = "user")
     private ContactPreference contactPreference;

@@ -20,9 +20,12 @@ public class MinIOClient {
 
     @Bean
     public MinioClient getClient(){
-        return MinioClient.builder()
+        MinioClient client = MinioClient.builder()
                         .endpoint(endpoint)
                         .credentials(user, password)
                         .build();
+        // The default is 5 minutes, which is too long to keep someone waiting
+        client.setTimeout(5_000, 10_000, 10_000);
+        return client;
     }
 }

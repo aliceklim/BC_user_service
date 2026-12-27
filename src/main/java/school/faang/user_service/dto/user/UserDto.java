@@ -12,6 +12,7 @@ import java.util.List;
 public record UserDto(UUID id,
                       String name,
                       String surname,
+                      UUID pictureId,
                       String email,
                       String phone,
                       String aboutMe,

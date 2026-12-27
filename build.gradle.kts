@@ -81,6 +81,7 @@ dependencies {
 	 * Other
 	 */
 	implementation("io.minio:minio:8.5.4")
+	implementation("com.drewnoakes:metadata-extractor:2.19.0")
 	implementation("commons-fileupload:commons-fileupload:1.5")
 
 	/**
