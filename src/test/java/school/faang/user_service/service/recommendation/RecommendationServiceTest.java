@@ -19,6 +19,8 @@ import school.faang.user_service.exception.ActionNotPermittedException;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.recommendation.RecommendationMapper;
 import school.faang.user_service.messaging.RecommendationEventPublisher;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.notification.NotificationEvent;
 import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
@@ -89,8 +91,9 @@ class RecommendationServiceTest {
         assertEquals(receiver.getId(), saved.receiverId());
         assertEquals(List.of(java.getId()), saved.confirmedSkillIds());
         verify(eventPublisher).publish(any());
-        verify(events).publishEvent(argThat((NotificationEvent event) -> event.type() == NotificationType.RECOMMENDED
+        verify(events).publishEvent(argThat((Object sent) -> sent instanceof NotificationEvent event && event.type() == NotificationType.RECOMMENDED
                 && event.receiverId().equals(receiver.getId()) && event.actorId().equals(author.getId())));
+        verify(events).publishEvent(new ActivityChanged(ActivityType.RECOMMENDATIONS, receiver.getId()));
     }
 
     @Test
@@ -143,6 +146,7 @@ class RecommendationServiceTest {
         service.delete(receiver.getId(), recommendationId);
 
         verify(recommendationRepository, times(2)).delete(existing);
+        verify(events, times(2)).publishEvent(new ActivityChanged(ActivityType.RECOMMENDATIONS, receiver.getId()));
     }
 
     @Test

@@ -34,6 +34,13 @@ public interface GoalRepository extends CrudRepository<Goal, UUID> {
     int countActiveGoalsPerUser(UUID userId);
 
     @Query(nativeQuery = true, value = """
+            SELECT COUNT(ug.goal_id) FROM user_goal ug
+            JOIN goal g ON g.id = ug.goal_id
+            WHERE ug.user_id = :userId AND g.status = 1
+            """)
+    int countCompletedGoalsPerUser(UUID userId);
+
+    @Query(nativeQuery = true, value = """
             WITH RECURSIVE subtasks AS (
             SELECT * FROM goal WHERE id = :goalId
             UNION

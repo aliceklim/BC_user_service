@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.goal.GoalDto;
 import school.faang.user_service.entity.User;
@@ -14,6 +15,8 @@ import school.faang.user_service.entity.goal.GoalStatus;
 import school.faang.user_service.exception.ActionNotPermittedException;
 import school.faang.user_service.mapper.GoalMapper;
 import school.faang.user_service.messaging.GoalCompletedEventPublisher;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.events.GoalCompletedEvent;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.UserRepository;
@@ -51,13 +54,15 @@ class GoalServiceTest {
     private GoalMapper goalMapper;
     @Mock
     private GoalCompletedEventPublisher publisher;
+    @Mock
+    private ApplicationEventPublisher events;
 
     private GoalService service;
 
     @BeforeEach
     void setUp() {
         service = new GoalService(goalRepository, skillRepository, userRepository, userContext, goalMapper,
-                List.of(), publisher);
+                List.of(), publisher, events);
         userContext.setUserId(user.getId());
     }
 
@@ -89,13 +94,15 @@ class GoalServiceTest {
 
     @Test
     void completesGoalAndAnnouncesItOnce() {
-        Goal goal = existingGoal(user);
+        Goal goal = existingGoal(user, otherUser);
 
         service.completeGoal(goalId);
         service.completeGoal(goalId);
 
         assertEquals(GoalStatus.COMPLETED, goal.getStatus());
         verify(publisher, times(1)).publish(new GoalCompletedEvent(goalId));
+        verify(events).publishEvent(new ActivityChanged(ActivityType.GOALS_COMPLETED, user.getId()));
+        verify(events).publishEvent(new ActivityChanged(ActivityType.GOALS_COMPLETED, otherUser.getId()));
     }
 
     @Test
@@ -105,6 +112,7 @@ class GoalServiceTest {
         service.deleteGoal(goalId);
 
         verify(goalRepository).delete(goal);
+        verify(events).publishEvent(new ActivityChanged(ActivityType.GOALS_COMPLETED, user.getId()));
     }
 
     @Test
@@ -127,7 +135,7 @@ class GoalServiceTest {
                 () -> service.updateGoal(GoalDto.builder().id(goalId).title("Mine now").build()));
         verify(goalRepository, never()).save(any());
         verify(goalRepository, never()).delete(any());
-        verifyNoInteractions(publisher);
+        verifyNoInteractions(publisher, events);
     }
 
     private Goal existingGoal(User... users) {

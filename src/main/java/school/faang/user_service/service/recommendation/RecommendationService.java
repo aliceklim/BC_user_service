@@ -20,6 +20,8 @@ import school.faang.user_service.exception.ActionNotPermittedException;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.recommendation.RecommendationMapper;
 import school.faang.user_service.messaging.RecommendationEventPublisher;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.notification.NotificationEvent;
 import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
@@ -83,6 +85,7 @@ public class RecommendationService {
         if (isNew) {
             eventPublisher.publish(saved);
             events.publishEvent(new NotificationEvent(NotificationType.RECOMMENDED, receiverId, authorId));
+            events.publishEvent(new ActivityChanged(ActivityType.RECOMMENDATIONS, receiverId));
         }
         return recommendationMapper.toDto(saved);
     }
@@ -98,6 +101,7 @@ public class RecommendationService {
             throw new ActionNotPermittedException("Only the author and the receiver can delete a recommendation");
         }
         recommendationRepository.delete(recommendation);
+        events.publishEvent(new ActivityChanged(ActivityType.RECOMMENDATIONS, receiverId));
     }
 
     private void confirmSkills(Recommendation recommendation, Set<UUID> skillIds) {

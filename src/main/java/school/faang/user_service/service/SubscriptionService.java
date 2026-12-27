@@ -12,6 +12,8 @@ import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.mapper.UserMapper;
 import school.faang.user_service.filter.user.UserFilter;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.notification.NotificationEvent;
 import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SubscriptionRepository;
@@ -38,6 +40,7 @@ public class SubscriptionService {
         boolean isNew = subscriptionRepository.followUser(followerId, followeeId) > 0;
         if (isNew) {
             events.publishEvent(new NotificationEvent(NotificationType.FOLLOWED, followeeId, followerId));
+            events.publishEvent(new ActivityChanged(ActivityType.FOLLOWERS, followeeId));
         }
     }
 
@@ -45,6 +48,7 @@ public class SubscriptionService {
     public void unfollowUser(UUID followerId, UUID followeeId) {
         validateFollower(followerId, followeeId);
         subscriptionRepository.unfollowUser(followerId, followeeId);
+        events.publishEvent(new ActivityChanged(ActivityType.FOLLOWERS, followeeId));
     }
 
     public List<UserDto> getFollowers(UUID followeeId, UserFilterDto filter) {

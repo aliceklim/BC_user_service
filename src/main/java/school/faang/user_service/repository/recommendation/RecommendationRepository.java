@@ -18,5 +18,7 @@ public interface RecommendationRepository extends CrudRepository<Recommendation,
 
     Optional<Recommendation> findByIdAndReceiverId(UUID id, UUID receiverId);
 
+    long countByReceiverId(UUID receiverId);
+
     boolean existsByAuthorIdAndReceiverId(UUID authorId, UUID receiverId);
 }

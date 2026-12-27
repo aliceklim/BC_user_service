@@ -1,5 +1,6 @@
 package school.faang.user_service.service.goal;
 
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.ArrayList;
 import school.faang.user_service.config.context.UserContext;
@@ -19,6 +20,8 @@ import school.faang.user_service.filter.goal.GoalFilter;
 import school.faang.user_service.filter.goal.dto.GoalFilterDto;
 import school.faang.user_service.mapper.GoalMapper;
 import school.faang.user_service.messaging.GoalCompletedEventPublisher;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.events.GoalCompletedEvent;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.goal.GoalRepository;
@@ -40,6 +43,7 @@ public class GoalService {
     private final GoalMapper goalMapper;
     private final List<GoalFilter> goalFilters;
     private final GoalCompletedEventPublisher goalCompletedEventPublisher;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public GoalDto createGoal(GoalDto goalDto) {
@@ -79,6 +83,7 @@ public class GoalService {
         } else {
             goalRepository.delete(goal);
         }
+        events.publishEvent(new ActivityChanged(ActivityType.GOALS_COMPLETED, userContext.getUserId()));
     }
 
     private Goal findOwnGoal(UUID goalId) {
@@ -129,6 +134,8 @@ public class GoalService {
         goal.setStatus(GoalStatus.COMPLETED);
         goalRepository.save(goal);
         goalCompletedEventPublisher.publish(new GoalCompletedEvent(goalId));
+        goal.getUsers().forEach(user ->
+                events.publishEvent(new ActivityChanged(ActivityType.GOALS_COMPLETED, user.getId())));
 
         return goalMapper.goalToDto(goal);
     }

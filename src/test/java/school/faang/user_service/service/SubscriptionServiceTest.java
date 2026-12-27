@@ -9,6 +9,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.UserMapper;
+import school.faang.user_service.messaging.achievement.ActivityChanged;
+import school.faang.user_service.messaging.achievement.ActivityType;
 import school.faang.user_service.messaging.notification.NotificationEvent;
 import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SubscriptionRepository;
@@ -67,8 +69,9 @@ class SubscriptionServiceTest {
 
         subscriptionService.followUser(followerId, followeeId);
 
-        verify(events).publishEvent(argThat((NotificationEvent event) -> event.type() == NotificationType.FOLLOWED
+        verify(events).publishEvent(argThat((Object sent) -> sent instanceof NotificationEvent event && event.type() == NotificationType.FOLLOWED
                 && event.receiverId().equals(followeeId) && event.actorId().equals(followerId)));
+        verify(events).publishEvent(new ActivityChanged(ActivityType.FOLLOWERS, followeeId));
     }
 
     @Test
@@ -94,5 +97,6 @@ class SubscriptionServiceTest {
         subscriptionService.unfollowUser(followerId, followeeId);
 
         verify(subscriptionRepository).unfollowUser(followerId, followeeId);
+        verify(events).publishEvent(new ActivityChanged(ActivityType.FOLLOWERS, followeeId));
     }
 }
