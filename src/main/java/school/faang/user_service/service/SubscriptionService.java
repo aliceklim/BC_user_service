@@ -2,6 +2,7 @@ package school.faang.user_service.service;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import school.faang.user_service.common_messages.ErrorMessages;
@@ -11,6 +12,8 @@ import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.filter.user.UserFilterDto;
 import school.faang.user_service.mapper.UserMapper;
 import school.faang.user_service.filter.user.UserFilter;
+import school.faang.user_service.messaging.notification.NotificationEvent;
+import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SubscriptionRepository;
 import school.faang.user_service.repository.UserRepository;
 
@@ -25,13 +28,17 @@ public class SubscriptionService {
     private final UserRepository userRepository;
     private final List<UserFilter> userFilters;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public void followUser(UUID followerId, UUID followeeId) {
         validateFollower(followerId, followeeId);
         validateUserExists(followerId);
         validateUserExists(followeeId);
-        subscriptionRepository.followUser(followerId, followeeId);
+        boolean isNew = subscriptionRepository.followUser(followerId, followeeId) > 0;
+        if (isNew) {
+            events.publishEvent(new NotificationEvent(NotificationType.FOLLOWED, followeeId, followerId));
+        }
     }
 
     @Transactional

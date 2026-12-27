@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.dto.recommendation.RecommendationDto;
 import school.faang.user_service.dto.recommendation.SaveRecommendationDto;
@@ -18,6 +19,8 @@ import school.faang.user_service.exception.ActionNotPermittedException;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.recommendation.RecommendationMapper;
 import school.faang.user_service.messaging.RecommendationEventPublisher;
+import school.faang.user_service.messaging.notification.NotificationEvent;
+import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.UserRepository;
 import school.faang.user_service.repository.recommendation.RecommendationRepository;
@@ -34,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,13 +63,15 @@ class RecommendationServiceTest {
     private UserRepository userRepository;
     @Mock
     private RecommendationEventPublisher eventPublisher;
+    @Mock
+    private ApplicationEventPublisher events;
 
     private RecommendationService service;
 
     @BeforeEach
     void setUp() {
         service = new RecommendationService(recommendationRepository, skillOfferRepository, skillRepository,
-                userRepository, Mappers.getMapper(RecommendationMapper.class), eventPublisher, userContext);
+                userRepository, Mappers.getMapper(RecommendationMapper.class), eventPublisher, userContext, events);
         userContext.setUserId(author.getId());
     }
 
@@ -83,6 +89,8 @@ class RecommendationServiceTest {
         assertEquals(receiver.getId(), saved.receiverId());
         assertEquals(List.of(java.getId()), saved.confirmedSkillIds());
         verify(eventPublisher).publish(any());
+        verify(events).publishEvent(argThat((NotificationEvent event) -> event.type() == NotificationType.RECOMMENDED
+                && event.receiverId().equals(receiver.getId()) && event.actorId().equals(author.getId())));
     }
 
     @Test
@@ -102,7 +110,7 @@ class RecommendationServiceTest {
 
         assertEquals(List.of(kafka.getId()),
                 service.save(receiver.getId(), dto("Better", kafka)).confirmedSkillIds());
-        verifyNoInteractions(eventPublisher);
+        verifyNoInteractions(eventPublisher, events);
     }
 
     @Test

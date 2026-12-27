@@ -12,12 +12,13 @@ import java.util.stream.Stream;
 @Repository
 public interface SubscriptionRepository extends CrudRepository<User, UUID> {
 
+    /** Returns 0 when the follower already follows this person. */
     @Query(nativeQuery = true, value = """
             insert into subscription (follower_id, followee_id) values (:followerId, :followeeId)
             on conflict (follower_id, followee_id) do nothing
             """)
     @Modifying
-    void followUser(UUID followerId, UUID followeeId);
+    int followUser(UUID followerId, UUID followeeId);
 
     @Query(nativeQuery = true, value = "delete from subscription where follower_id = :followerId and followee_id = :followeeId")
     @Modifying

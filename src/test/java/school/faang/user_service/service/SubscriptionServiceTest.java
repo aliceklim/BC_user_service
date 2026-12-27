@@ -6,14 +6,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.UserMapper;
+import school.faang.user_service.messaging.notification.NotificationEvent;
+import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SubscriptionRepository;
 import school.faang.user_service.repository.UserRepository;
 
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -34,9 +40,12 @@ class SubscriptionServiceTest {
 
     private SubscriptionService subscriptionService;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     @BeforeEach
     void setUp() {
-        subscriptionService = new SubscriptionService(subscriptionRepository, userRepository, List.of(), userMapper);
+        subscriptionService = new SubscriptionService(subscriptionRepository, userRepository, List.of(), userMapper, events);
     }
 
     @Test
@@ -47,6 +56,19 @@ class SubscriptionServiceTest {
         subscriptionService.followUser(followerId, followeeId);
 
         verify(subscriptionRepository).followUser(followerId, followeeId);
+        verify(events, never()).publishEvent(any());
+    }
+
+    @Test
+    void tellsPersonAboutNewFollower() {
+        when(userRepository.existsById(followerId)).thenReturn(true);
+        when(userRepository.existsById(followeeId)).thenReturn(true);
+        when(subscriptionRepository.followUser(followerId, followeeId)).thenReturn(1);
+
+        subscriptionService.followUser(followerId, followeeId);
+
+        verify(events).publishEvent(argThat((NotificationEvent event) -> event.type() == NotificationType.FOLLOWED
+                && event.receiverId().equals(followeeId) && event.actorId().equals(followerId)));
     }
 
     @Test

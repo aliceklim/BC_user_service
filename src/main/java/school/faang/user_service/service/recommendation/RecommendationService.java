@@ -2,6 +2,7 @@ package school.faang.user_service.service.recommendation;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,6 +20,8 @@ import school.faang.user_service.exception.ActionNotPermittedException;
 import school.faang.user_service.exception.DataValidationException;
 import school.faang.user_service.mapper.recommendation.RecommendationMapper;
 import school.faang.user_service.messaging.RecommendationEventPublisher;
+import school.faang.user_service.messaging.notification.NotificationEvent;
+import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.UserRepository;
 import school.faang.user_service.repository.recommendation.RecommendationRepository;
@@ -43,6 +46,7 @@ public class RecommendationService {
     private final RecommendationMapper recommendationMapper;
     private final RecommendationEventPublisher eventPublisher;
     private final UserContext userContext;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public Page<RecommendationDto> getReceived(UUID receiverId, int page) {
@@ -78,6 +82,7 @@ public class RecommendationService {
         Recommendation saved = recommendationRepository.save(recommendation);
         if (isNew) {
             eventPublisher.publish(saved);
+            events.publishEvent(new NotificationEvent(NotificationType.RECOMMENDED, receiverId, authorId));
         }
         return recommendationMapper.toDto(saved);
     }

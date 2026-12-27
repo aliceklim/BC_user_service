@@ -25,6 +25,11 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
 
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
   data:
     redis:
       port: 6379
@@ -40,6 +45,10 @@ spring:
           name: recommendation_channel
         mentorship_channel:
            name: mentorship_channel
+
+# Read by notification_service
+notifications:
+  topic: notifications
 
 server:
   port: 8088
