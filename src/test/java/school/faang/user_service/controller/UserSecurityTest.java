@@ -97,6 +97,15 @@ class UserSecurityTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void refusesAddressesTheAppDoesNotUse() throws Exception {
+        for (String path : List.of("/api/v1/users/premium", "/api/v1/recommendations/user/" + BOB + "/received",
+                "/api/v1/invitation/accept/" + BOB, "/api/v1/skills/" + BOB)) {
+            mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, userToken())).andExpect(status().isForbidden());
+        }
+        verifyNoInteractions(userService);
+    }
+
     private String userToken() {
         return token(Map.of("email", "alice@example.com", "realm_access", Map.of("roles", List.of("default"))));
     }

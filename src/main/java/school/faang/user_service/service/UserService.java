@@ -65,7 +65,7 @@ public class UserService {
                 .active(true)
                 .build());
 
-        return userMapper.toDto(user);
+        return userMapper.toDtoWithContacts(user);
     }
 
     @Transactional(readOnly = true)
@@ -108,7 +108,7 @@ public class UserService {
 //        profileViewEventMessagePublisher.publish(new ProfileViewEvent(currentUserId, userId,
 //                user.getContactPreference().getPreference()));
 
-        return userMapper.toDto(user);
+        return userId.equals(currentUserId) ? userMapper.toDtoWithContacts(user) : userMapper.toDto(user);
     }
 
     @Transactional
@@ -122,6 +122,6 @@ public class UserService {
         user.setCity(profile.city());
         user.setExperience(profile.experience());
 
-        return userMapper.toDto(user);
+        return userMapper.toDtoWithContacts(user);
     }
 }

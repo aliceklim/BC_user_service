@@ -16,7 +16,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-/** Every request needs a valid login token from Keycloak. */
+/**
+ * Every request needs a valid login token from Keycloak.
+ * Only the addresses listed here are open. Before you add one, check who may use it and what it sends back.
+ */
 @Configuration
 public class SecurityConfig {
     public static final GrantedAuthority USER = new SimpleGrantedAuthority("ROLE_USER");
@@ -30,10 +33,33 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
+                        .requestMatchers("/api/v1/users/premium").denyAll()
                         // Other services may only read users
                         .requestMatchers(HttpMethod.GET, "/api/v1/users", "/api/v1/users/*")
                         .hasAnyRole("USER", "SERVICE")
-                        .anyRequest().hasRole("USER"))
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/countries",
+                                "/api/v1/events",
+                                "/api/v1/events/*",
+                                "/api/v1/events/users/*/participated",
+                                "/api/v1/event/*/participants").hasRole("USER")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/users/me",
+                                "/api/v1/events",
+                                "/api/v1/event/*/register/*",
+                                "/api/v1/event/*/unregister/*",
+                                "/api/v1/goals",
+                                "/api/v1/skills/mine").hasRole("USER")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/v1/users/me",
+                                "/api/v1/users/*/follow",
+                                "/api/v1/goals/*/complete").hasRole("USER")
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/v1/users/*/follow",
+                                "/api/v1/events/*",
+                                "/api/v1/goals/*",
+                                "/api/v1/skills/mine/*").hasRole("USER")
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(tokenConverter)))
                 // No cookies here, so there is no session to protect. The gateway has the CSRF protection.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

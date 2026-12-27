@@ -1,5 +1,6 @@
 package school.faang.user_service.service.event;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,12 +63,13 @@ class EventServiceTest {
     @Test
     void createsEventWithSavedOwnerAndWithoutSkills() {
         EventDto dto = EventDto.builder().userId(ownerId).startDate(START).endDate(START.plusHours(1)).build();
-        Event event = new Event();
+        Event event = Event.builder().id(eventId).build();
         when(userRepository.findById(ownerId)).thenReturn(Optional.of(owner));
         when(eventMapper.toEvent(dto)).thenReturn(event);
 
         service.create(dto);
 
+        assertNull(event.getId(), "a sent ID must not overwrite another event");
         assertSame(owner, event.getOwner());
         assertEquals("", event.getDescription());
         assertEquals(List.of(), event.getRelatedSkills());

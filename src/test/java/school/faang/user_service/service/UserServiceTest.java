@@ -58,7 +58,7 @@ class UserServiceTest {
         User user = User.builder().id(userId).name("Old").surname("Name").email("old@example.com").phone("+1").build();
         UserDto expected = UserDto.builder().id(userId).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(userMapper.toDto(user)).thenReturn(expected);
+        when(userMapper.toDtoWithContacts(user)).thenReturn(expected);
 
         assertSame(expected, userService.updateProfile(userId, profile));
 
@@ -110,6 +110,20 @@ class UserServiceTest {
         assertThrows(DataValidationException.class,
                 () -> userService.createProfile(userId, "bob@example.com", newProfile(userId)));
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void onlyOwnerSeesContacts() {
+        User user = new User();
+        UserDto own = UserDto.builder().email("ann@example.com").build();
+        UserDto shared = UserDto.builder().build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userMapper.toDtoWithContacts(user)).thenReturn(own);
+        when(userMapper.toDto(user)).thenReturn(shared);
+
+        assertSame(own, userService.getUser(userId, userId));
+        assertSame(shared, userService.getUser(new UUID(0L, 2L), userId));
+        assertSame(shared, userService.getUser(null, userId));
     }
 
     @Test

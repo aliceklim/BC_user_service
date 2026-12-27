@@ -47,6 +47,8 @@ public class EventService {
                         eventDto.getId(), user.getId());
         }
         Event newEvent = eventMapper.toEvent(eventDto);
+        // With the sent ID, save() would overwrite an existing event
+        newEvent.setId(null);
         newEvent.setOwner(user);
         newEvent.setRelatedSkills(findRequiredSkills(eventDto, user));
         if (newEvent.getDescription() == null) {

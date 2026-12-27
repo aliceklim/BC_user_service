@@ -16,6 +16,8 @@ public interface UserMapper {
     @Mapping(target = "followeeIds", expression = "java(entity.getFollowees().stream().map(fol -> fol.getId()).toList())")
     @Mapping(target = "mentors", expression = "java(entity.getMentors().stream().map(men -> men.getId()).toList())")
     @Mapping(target = "mentees", expression = "java(entity.getMentees().stream().map(men -> men.getId()).toList())")
+    @Mapping(target = "email", ignore = true)
+    @Mapping(target = "phone", ignore = true)
     UserDto toDto(User entity);
 
     List<UserDto> toDtos(List<User> entities);

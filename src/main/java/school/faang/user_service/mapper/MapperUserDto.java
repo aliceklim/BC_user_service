@@ -16,7 +16,17 @@ public interface MapperUserDto {
     @Mapping(target = "followeeIds", source = "followees", qualifiedByName = "mapToIdList")
     @Mapping(target = "mentors", expression = "java(user.getMentors().stream().map(men -> men.getId()).toList())")
     @Mapping(target = "mentees", expression = "java(user.getMentees().stream().map(men -> men.getId()).toList())")
+    @Mapping(target = "email", ignore = true)
+    @Mapping(target = "phone", ignore = true)
     UserDto toDto(User user);
+
+    /** Includes the email and phone, so only use it to show users their own profile. */
+    @Named("withContacts")
+    @Mapping(target = "followerIds", source = "followers", qualifiedByName = "mapToIdList")
+    @Mapping(target = "followeeIds", source = "followees", qualifiedByName = "mapToIdList")
+    @Mapping(target = "mentors", expression = "java(user.getMentors().stream().map(men -> men.getId()).toList())")
+    @Mapping(target = "mentees", expression = "java(user.getMentees().stream().map(men -> men.getId()).toList())")
+    UserDto toDtoWithContacts(User user);
 
     @Mapping(target = "followers", source = "followerIds", qualifiedByName = "mapToUserList")
     @Mapping(target = "followees", source = "followeeIds", qualifiedByName = "mapToUserList")
