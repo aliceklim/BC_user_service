@@ -21,3 +21,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changeset/user_V008__profile_pictures.sql
+
+  - include:
+      file: db/changelog/changeset/user_V009__mentorship_rules.sql

@@ -27,9 +27,6 @@ public class RedisConfig {
     @Value("${spring.data.redis.port}")
     private int port;
 
-    @Value("${spring.data.redis.channels.mentorship_channel.name}")
-    private String mentorshipChannel;
-
     @Value("${spring.data.redis.channels.goal_completed_channel.name}")
     private String goalCompletedChannel;
 
