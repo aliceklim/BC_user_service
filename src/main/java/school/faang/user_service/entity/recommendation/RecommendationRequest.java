@@ -57,8 +57,4 @@ public class RecommendationRequest {
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
-
-    public void addSkillRequest(SkillRequest skillRequest) {
-        skills.add(skillRequest);
-    }
 }

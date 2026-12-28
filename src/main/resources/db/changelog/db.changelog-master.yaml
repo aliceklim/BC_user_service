@@ -24,3 +24,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changeset/user_V009__mentorship_rules.sql
+
+  - include:
+      file: db/changelog/changeset/user_V010__recommendation_request_rules.sql

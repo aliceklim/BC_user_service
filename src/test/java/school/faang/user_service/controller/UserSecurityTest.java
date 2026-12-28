@@ -13,6 +13,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import school.faang.user_service.controller.mentorship.MentorshipController;
+import school.faang.user_service.controller.recommendation.RecommendationRequestController;
+import school.faang.user_service.service.recommendation.RecommendationRequestService;
 import school.faang.user_service.service.mentorship.MentorshipService;
 import school.faang.user_service.config.context.UserContext;
 import school.faang.user_service.config.security.SecurityConfig;
@@ -34,7 +36,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({UserController.class, MentorshipController.class})
+@WebMvcTest({UserController.class, MentorshipController.class,
+        RecommendationRequestController.class})
 @Import({SecurityConfig.class, UserContext.class})
 // The application class turns on JPA auditing, which this test does not need
 @MockBean(JpaMetamodelMappingContext.class)
@@ -49,6 +52,8 @@ class UserSecurityTest {
     private UserService userService;
     @MockBean
     private MentorshipService mentorshipService;
+    @MockBean
+    private RecommendationRequestService recommendationRequestService;
     @MockBean
     private JwtDecoder decoder;
 
@@ -116,6 +121,19 @@ class UserSecurityTest {
                 .andExpect(status().isNoContent());
         verify(mentorshipService).getOwnRequests();
         verify(mentorshipService).accept(BOB);
+    }
+
+    @Test
+    void recommendationRequestsAreOnlyForLoggedInUsers() throws Exception {
+        String requests = "/api/v1/users/me/recommendation-requests";
+        String service = token(Map.of("realm_access", Map.of("roles", List.of("service"))));
+        mvc.perform(get(requests)).andExpect(status().isUnauthorized());
+        mvc.perform(get(requests).header(HttpHeaders.AUTHORIZATION, service)).andExpect(status().isForbidden());
+        verifyNoInteractions(recommendationRequestService);
+
+        mvc.perform(put(requests + "/" + BOB + "/decline").header(HttpHeaders.AUTHORIZATION, userToken())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNoContent());
+        verify(recommendationRequestService).decline(BOB, null);
     }
 
     @Test

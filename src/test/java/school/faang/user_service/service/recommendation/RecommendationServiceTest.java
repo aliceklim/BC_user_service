@@ -26,6 +26,7 @@ import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.UserRepository;
 import school.faang.user_service.repository.recommendation.RecommendationRepository;
+import school.faang.user_service.repository.recommendation.RecommendationRequestRepository;
 import school.faang.user_service.repository.recommendation.SkillOfferRepository;
 
 import java.util.ArrayList;
@@ -58,6 +59,10 @@ class RecommendationServiceTest {
     @Mock
     private RecommendationRepository recommendationRepository;
     @Mock
+    private RecommendationRequestRepository requestRepository;
+    @Mock
+    private RecommendationRequestService requestService;
+    @Mock
     private SkillOfferRepository skillOfferRepository;
     @Mock
     private SkillRepository skillRepository;
@@ -72,8 +77,8 @@ class RecommendationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RecommendationService(recommendationRepository, skillOfferRepository, skillRepository,
-                userRepository, Mappers.getMapper(RecommendationMapper.class), eventPublisher, userContext, events);
+        service = new RecommendationService(recommendationRepository, requestRepository, requestService,
+                skillOfferRepository, skillRepository, userRepository, Mappers.getMapper(RecommendationMapper.class), eventPublisher, userContext, events);
         userContext.setUserId(author.getId());
     }
 
@@ -91,6 +96,8 @@ class RecommendationServiceTest {
         assertEquals(receiver.getId(), saved.receiverId());
         assertEquals(List.of(java.getId()), saved.confirmedSkillIds());
         verify(eventPublisher).publish(any());
+        // The one who asked is the receiver of the recommendation
+        verify(requestRepository).close(receiver.getId(), author.getId(), saved.id());
         verify(events).publishEvent(argThat((Object sent) -> sent instanceof NotificationEvent event && event.type() == NotificationType.RECOMMENDED
                 && event.receiverId().equals(receiver.getId()) && event.actorId().equals(author.getId())));
         verify(events).publishEvent(new ActivityChanged(ActivityType.RECOMMENDATIONS, receiver.getId()));

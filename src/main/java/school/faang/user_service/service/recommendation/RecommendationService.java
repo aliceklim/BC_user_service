@@ -27,6 +27,7 @@ import school.faang.user_service.messaging.notification.NotificationType;
 import school.faang.user_service.repository.SkillRepository;
 import school.faang.user_service.repository.UserRepository;
 import school.faang.user_service.repository.recommendation.RecommendationRepository;
+import school.faang.user_service.repository.recommendation.RecommendationRequestRepository;
 import school.faang.user_service.repository.recommendation.SkillOfferRepository;
 
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ public class RecommendationService {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     private final RecommendationRepository recommendationRepository;
+    private final RecommendationRequestRepository requestRepository;
+    private final RecommendationRequestService requestService;
     private final SkillOfferRepository skillOfferRepository;
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
@@ -58,8 +61,11 @@ public class RecommendationService {
 
     @Transactional(readOnly = true)
     public RecommendationSummaryDto getSummary(UUID receiverId) {
+        UUID userId = userContext.getUserId();
         return new RecommendationSummaryDto(
-                recommendationRepository.existsByAuthorIdAndReceiverId(userContext.getUserId(), receiverId),
+                recommendationRepository.existsByAuthorIdAndReceiverId(userId, receiverId),
+                recommendationRepository.existsByAuthorIdAndReceiverId(receiverId, userId),
+                requestService.findOwnRequestTo(receiverId).orElse(null),
                 skillOfferRepository.countConfirmedSkills(receiverId));
     }
 
@@ -82,6 +88,7 @@ public class RecommendationService {
         recommendation.setContent(dto.content().trim());
         confirmSkills(recommendation, dto.confirmedSkillIds() == null ? Set.of() : dto.confirmedSkillIds());
         Recommendation saved = recommendationRepository.save(recommendation);
+        requestRepository.close(receiverId, authorId, saved.getId());
         if (isNew) {
             eventPublisher.publish(saved);
             events.publishEvent(new NotificationEvent(NotificationType.RECOMMENDED, receiverId, authorId));
